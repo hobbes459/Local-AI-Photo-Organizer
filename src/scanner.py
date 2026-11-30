@@ -1,4 +1,4 @@
-﻿"""Read-only recursive media discovery engine."""
+"""Read-only recursive media discovery engine."""
 
 import os
 import stat
@@ -22,6 +22,7 @@ def scan_media(
     excluded_directories=None,
     on_error=None,
     on_skip=None,
+    on_directory=None,
 ):
     """Yield information about potential media files.
 
@@ -81,6 +82,9 @@ def scan_media(
             ):
                 report_skip(directory, "Reparse point or link")
                 continue
+
+            if on_directory is not None:
+                on_directory(directory, directory_attributes)
 
             with os.scandir(directory) as entries:
 
