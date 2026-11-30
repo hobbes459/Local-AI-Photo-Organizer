@@ -239,3 +239,48 @@ Real-world detection is operational. Identity matching
 accuracy and grouping thresholds remain uncalibrated.
 
 Next phase: Alpha v0.8 natural-language image search.
+
+## Owner Scope Revision - November 30, 2026
+
+The primary purpose of this application is automated
+media recovery, organization and archival storage.
+
+It is not intended to become a comprehensive photo
+management or browsing application.
+
+Remove from current project scope:
+- Natural-language image searching.
+- AI-generated image captions.
+- Additional caption-generation models.
+- Dedicated semantic search interfaces.
+
+Retain CLIP embeddings and semantic classification
+for automatic directory categorization.
+
+Retain facial grouping for person-based organization.
+
+Prioritize:
+- Organized physical directory structures.
+- Reliable media classification.
+- Duplicate separation.
+- Sensitive-content separation.
+- Chronological organization.
+- Verified external-drive copying.
+- Automated processing and interruption recovery.
+- Simple graphical controls.
+
+Alpha v0.7 checkpoint: e82f175
+105 automated tests passed.
+
+Revised remaining roadmap:
+- Alpha v0.8: Image quality assessment.
+- Alpha v0.9: Integrated processing and archive planning.
+- Alpha v0.10: Automated migration and recovery.
+- Beta v1.0: Simple graphical interface and final validation.
+
+Immediate next task:
+Implement image quality assessment using existing
+OpenCV and shared image decoding components.
+
+This owner decision supersedes previous roadmap
+and next-task instructions.
