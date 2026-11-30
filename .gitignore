@@ -1,0 +1,48 @@
+# Python virtual environment
+/environment/
+
+# Python generated files
+__pycache__/
+*.pyc
+*.pyo
+
+# AI models and generated data
+/models/
+/database/
+/logs/
+
+# Private photographs and test data
+/tests/fixtures/
+/imports/
+/exports/
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.heif
+*.tiff
+*.tif
+*.webp
+*.bmp
+*.gif
+*.dng
+*.raw
+*.cr2
+*.cr3
+*.nef
+*.arw
+
+# Local configuration
+.env
+/config/local.json
+
+# Temporary files
+*.tmp
+*.log
+*.sqlite
+*.sqlite3
+*.db
+
+# Development environment
+.vscode/
+.pytest_cache/
