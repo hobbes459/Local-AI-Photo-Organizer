@@ -129,3 +129,20 @@ From the project root on Windows PowerShell:
 
 Use synthetic fixtures and temporary directories.
 Never include personal images in the public repository.
+
+## Semantic Analysis Modules
+
+src/semantic_classifier.py
+    Local quantized CLIP vision and text inference.
+    Image preprocessing and normalized embeddings.
+
+src/semantic_inventory.py
+    Persistent semantic embeddings and category rankings.
+    Run with: python -m src.semantic_inventory
+
+config/categories.json
+    Editable semantic category descriptions.
+
+Additional SQLite tables:
+- semantic_embeddings
+- semantic_results

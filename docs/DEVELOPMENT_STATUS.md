@@ -182,3 +182,41 @@ Passing automated tests does not establish classification
 accuracy or prove that all components work together at scale.
 
 No full production migration has been authorized or completed.
+
+## Alpha v0.6 - Persistent Semantic Analysis Checkpoint
+
+- CLIP vision and text inference verified on CPU.
+- 512-dimensional normalized embeddings.
+- Configurable semantic category descriptions.
+- Persistent content-based embedding storage.
+- Persistent category rankings.
+- Exact duplicate ranking reuse.
+- New categories reuse existing image embeddings.
+- Metadata and sensitive-content prerequisites enforced.
+- Changed-source detection.
+- 78 automated regression tests passed.
+
+Remaining Alpha v0.6 work:
+- Real-world semantic classification validation.
+- Classification threshold and ambiguity evaluation.
+- Save the validated Alpha v0.6 GitHub checkpoint.
+
+## Alpha v0.6 - Real-World Validation Complete
+
+- 78 automated regression tests passed in 4.171 seconds.
+- 32 of 32 real-world image candidates processed successfully.
+- Integrated ExifTool, NudeNet and CLIP processing verified.
+- Total integrated processing time: 30.393 seconds.
+- Average CLIP processing time: 0.403 seconds/image.
+- Real-world CLIP processing rate: 2.48 images/sec.
+- Average highest cosine similarity: 0.2476.
+- Average top-two category margin: 0.0100.
+- No processing errors.
+
+Retain multiple category rankings rather than relying
+exclusively on the highest-ranked category.
+
+Classification accuracy remains uncalibrated.
+
+Next development phase:
+Alpha v0.7 - Local facial detection and grouping.
