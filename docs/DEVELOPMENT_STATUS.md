@@ -1,0 +1,184 @@
+﻿# Development Status
+
+Last updated: November 30, 2026
+
+Current development phase: Alpha v0.6 preparation
+Latest validated regression suite: 68 tests passed
+Previous release phase: Alpha v0.5
+
+## Development Principles
+
+- Preserve all original media files.
+- Perform AI inference locally.
+- Maintain modular, readable and commented source code.
+- Validate new components before bulk processing.
+- Reuse successful processing results.
+- Maintain persistent SQLite records.
+- Never automatically delete original media.
+- Never publish personal media or generated private data.
+- Keep model weights and external binaries outside Git.
+- Do not automatically discard visual duplicate candidates.
+- Preserve uncertain and unsupported files for review.
+
+## Completed Core Components
+
+### Alpha v0.1 - Media Discovery
+
+- Recursive filesystem scanning.
+- Hidden and system file discovery.
+- Hidden directory inventory.
+- Legacy mobile phone and webcam formats.
+- Image and video discovery.
+- Configurable video size limits.
+- Configurable directory exclusions.
+- Persistent SQLite inventory.
+- Periodic database checkpoints.
+- Command-line interface.
+- Real-world drive inventory verified.
+
+### Alpha v0.2 - Exact Duplicates and Transfers
+
+- Size-based duplicate candidate filtering.
+- SHA-256 exact duplicate detection.
+- Cross-drive matching.
+- Persistent hash caching.
+- Interrupted hashing recovery.
+- Verified file copying.
+- Destination capacity checks.
+- Filename collision protection.
+- Persistent transfer records.
+- Interrupted transfer recovery.
+- Original source files preserved.
+
+### Alpha v0.3 - Sensitive Content Classification
+
+- NudeNet 3.4.2, 320n model.
+- Local ONNX Runtime CPU inference.
+- Configurable detection thresholds.
+- Sensitive, review, not_flagged and unprocessed outcomes.
+- Persistent classification results.
+- Exact duplicate result reuse.
+- Classification policy versioning.
+- Standard image decoding.
+- HEIC/HEIF decoding.
+- Camera RAW decoding.
+- Real-world image processing verified.
+- Encryption and access control are outside project scope.
+- Videos remain unreviewed.
+
+### Alpha v0.4 - Metadata
+
+- Standalone ExifTool integration.
+- Batched metadata extraction.
+- Unicode filename support.
+- Actual media-type identification.
+- Capture date extraction.
+- Date source and confidence tracking.
+- Chronological directory recommendations.
+- Persistent metadata results.
+- Metadata cache reuse.
+- Real-world metadata extraction verified.
+
+### Alpha v0.5 - Visual Duplicate Detection
+
+- 63-bit perceptual image hashing.
+- Hamming distance comparison.
+- Indexed similarity search.
+- Persistent visual fingerprints.
+- Exact duplicate fingerprint reuse.
+- Persistent visual similarity relationships.
+- Sensitive-content prerequisite gating.
+- Changed-source detection.
+- Low-detail image handling.
+- 68 total regression tests passed.
+- Large-scale matching performance remains unverified.
+
+## Remaining Development Roadmap
+
+### Alpha v0.6 - General AI Classification
+
+Implement local CLIP image and text embeddings.
+Support configurable semantic image categories.
+Reuse embeddings across identical files.
+Persist scores and classification results.
+Support uncertain classifications.
+Exclude sensitive and unprocessed images from general analysis.
+
+### Alpha v0.7 - Facial Recognition
+
+Evaluate OpenCV YuNet and SFace.
+Detect faces and create local facial embeddings.
+Group likely matching faces.
+Support user-assigned identity labels.
+Do not infer names automatically.
+
+### Alpha v0.8 - Search and Captions
+
+Implement natural-language image search.
+Reuse CLIP image embeddings.
+Evaluate a lightweight caption-generation model.
+Persist searchable descriptions.
+
+### Alpha v0.9 - Image Quality
+
+Identify blurry, damaged and low-detail images.
+Record image resolution and quality indicators.
+Do not automatically delete low-quality images.
+
+### Alpha v0.10 - Integrated Processing
+
+Connect all processing components.
+Implement batch orchestration.
+Implement dry-run archive planning.
+Apply consistent exclusions throughout the pipeline.
+Validate destination storage capacity.
+Select exact duplicate representatives.
+Maintain mappings to all original source locations.
+Implement deterministic archive destinations.
+Separate sensitive and uncertain images.
+Separate unreviewed videos.
+Preserve unsupported media for review.
+Recover interrupted operations.
+Produce final migration and verification reports.
+
+### Beta v1.0 - Graphical Interface
+
+Provide drive and directory selection.
+Provide configurable processing settings.
+Provide processing progress and cancellation.
+Provide review and search functionality.
+Complete external-drive and end-to-end validation.
+
+## Outstanding Validation and Technical Debt
+
+- Sensitive-content accuracy and threshold calibration.
+- Negative AI detections are not safety guarantees.
+- Evaluate a complementary whole-image NSFW classifier.
+- Improve transparent PNG handling.
+- Multi-frame images remain unprocessed.
+- Additional legacy image decoding as needed.
+- Metadata identification is not full integrity validation.
+- Date information can be incorrect or incomplete.
+- Evaluate metadata warnings and ambiguous media formats.
+- True media types must override extension-only assumptions.
+- Metadata gating must be integrated into bulk classification.
+- Visual similarity threshold calibration.
+- Large-scale visual matching performance.
+- Archive-wide storage capacity planning.
+- External-drive filesystem compatibility.
+- Interrupted transfer partial-file recovery.
+- Preserve filesystem creation dates where practical.
+- Complete end-to-end migration validation.
+- Verify dependency and model redistribution licensing.
+- Add an appropriate project license before formal release.
+- Update application version reporting before release.
+
+## Verification Policy
+
+Distinguish implemented, unit-tested, integration-tested,
+real-world-tested and migration-ready functionality.
+
+Passing automated tests does not establish classification
+accuracy or prove that all components work together at scale.
+
+No full production migration has been authorized or completed.

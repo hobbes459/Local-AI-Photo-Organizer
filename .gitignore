@@ -89,3 +89,6 @@ __pycache__/
 
 # External standalone tools
 /tools/
+
+# Private development handoff
+/docs/LOCAL_HANDOFF.md

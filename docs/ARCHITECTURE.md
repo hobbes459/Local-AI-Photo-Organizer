@@ -1,0 +1,131 @@
+﻿# Application Architecture and Source Navigation
+
+## Entry Points
+
+main.py
+    Primary command-line interface.
+    Commands: scan, summary, hidden.
+
+src/hash_inventory.py
+    Persistent exact duplicate analysis.
+    Run with: python -m src.hash_inventory
+
+src/sensitive_inventory.py
+    Persistent sensitive-content classification.
+    Run with: python -m src.sensitive_inventory
+
+src/metadata_inventory.py
+    Persistent metadata extraction.
+    Run with: python -m src.metadata_inventory
+
+src/visual_inventory.py
+    Persistent visual duplicate analysis.
+    Run with: python -m src.visual_inventory
+
+## Source Modules
+
+src/file_types.py
+    Supported image and video extensions.
+
+src/scanner.py
+    Recursive read-only media discovery.
+    Filesystem attributes, exclusions and size filtering.
+
+src/database.py
+    Core SQLite schema and scan records.
+
+src/duplicates.py
+    SHA-256 hashing and duplicate candidate grouping.
+
+src/hash_inventory.py
+    Persistent file hashes and duplicate analysis.
+
+src/file_transfer.py
+    Independently verified file copying.
+    No-overwrite publication and capacity safeguards.
+
+src/transfer_inventory.py
+    Persistent transfer tracking and recovery.
+
+src/image_decoder.py
+    Shared RGB image decoding.
+    Pillow, pillow-heif and rawpy integration.
+
+src/sensitive_classifier.py
+    NudeNet inference and classification policy.
+
+src/sensitive_inventory.py
+    Persistent classification and duplicate-result reuse.
+
+src/metadata.py
+    ExifTool integration and date-selection logic.
+
+src/metadata_inventory.py
+    Persistent metadata extraction and reuse.
+
+src/visual_duplicates.py
+    Perceptual hashing and indexed similarity search.
+
+src/visual_inventory.py
+    Persistent visual fingerprints and match relationships.
+
+## SQLite Tables
+
+scan_runs
+media_files
+scan_issues
+discovered_directories
+media_hashes
+hash_errors
+media_transfers
+sensitive_results
+media_metadata
+visual_fingerprints
+visual_runs
+visual_members
+visual_matches
+
+Additional module-specific tables are initialized as needed.
+
+## Intended Production Pipeline
+
+1. Discover media candidates.
+2. Validate actual media formats and extract metadata.
+3. Apply configured exclusions.
+4. Identify exact duplicates.
+5. Perform sensitive-content screening.
+6. Perform general visual duplicate analysis.
+7. Perform semantic AI classification.
+8. Perform facial analysis on eligible photographs.
+9. Generate searchable information and quality indicators.
+10. Build a dry-run migration plan.
+11. Verify destination capacity.
+12. Execute verified file transfers.
+13. Produce final inventory and transfer reports.
+
+The complete production pipeline has not yet been implemented.
+
+## Data and Dependency Locations
+
+environment/ - isolated Python environment
+models/ - downloaded AI models
+database/ - private SQLite inventory
+logs/ - private processing logs
+tools/ - standalone executables
+config/ - application settings
+tests/ - automated regression tests
+docs/ - project documentation
+
+requirements.txt records the tested Python dependencies.
+
+External binaries and downloaded models are installed
+separately and excluded from source control.
+
+## Testing
+
+From the project root on Windows PowerShell:
+
+.\environment\Scripts\python.exe -m unittest discover -s tests -v
+
+Use synthetic fixtures and temporary directories.
+Never include personal images in the public repository.
