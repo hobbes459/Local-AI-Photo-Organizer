@@ -95,3 +95,28 @@ Alpha v0.1 - Image discovery and inventory.
 
 Bulk consolidation must not begin until sensitive
 content separation has been implemented and tested.
+
+## Expanded Media Discovery Scope
+
+- Discover photographs and video files.
+- Support legacy mobile phone and webcam media formats.
+- Include 3GP, 3G2, 3GPP and other historical video formats.
+- Identify media candidates using case-insensitive extensions.
+- Apply a configurable maximum individual video file size.
+- Default maximum video size: 1 GiB.
+- Support unlimited video size when explicitly selected.
+- Do not apply the video size limit to images.
+- Support configurable directory exclusions.
+- Report skipped oversized videos and excluded directories.
+- Preserve all original media files.
+- Organize videos separately from photographs.
+- Support exact duplicate detection for videos.
+- Video content interpretation is outside the initial scope.
+- Automated sensitive-content detection applies to images
+  only; videos remain unreviewed.
+- Maintain automated regression tests.
+- Never publish personal media or inventories to GitHub.
+
+Media discovery does not guarantee that a file is valid
+or that its contents match its extension. File validation
+will be implemented in a later processing stage.
