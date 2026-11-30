@@ -197,3 +197,18 @@ src/archive_inventory.py
 src/destination_preflight.py
     Read-only filesystem and capacity validation.
     Destination path safety and collision checks.
+
+## Migration Execution Modules
+
+src/migration_session.py
+    Manifest fingerprints and destination volume binding.
+
+src/migration_execution.py
+    Persistent migration execution and recovery.
+    Reuses existing verified transfer records.
+
+src/archive_audit.py
+    Independent read-only physical archive verification.
+
+Additional SQLite table:
+- migration_sessions
