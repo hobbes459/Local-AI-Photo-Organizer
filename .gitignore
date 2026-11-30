@@ -86,3 +86,6 @@ __pycache__/
 *.ogv
 *.ogm
 *.amv
+
+# External standalone tools
+/tools/
