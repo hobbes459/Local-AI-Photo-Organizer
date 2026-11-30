@@ -146,3 +146,25 @@ config/categories.json
 Additional SQLite tables:
 - semantic_embeddings
 - semantic_results
+
+## Facial Analysis Modules
+
+src/face_analysis.py
+    YuNet detection, SFace alignment and feature extraction.
+
+src/face_inventory.py
+    Persistent facial features and duplicate-result reuse.
+
+src/face_grouping.py
+    Representative-based facial similarity grouping.
+
+src/person_inventory.py
+    Persistent suggested groups and owner-confirmed labels.
+
+Additional SQLite tables:
+- face_sets
+- face_results
+- person_group_runs
+- person_group_members
+- person_group_sources
+- person_labels

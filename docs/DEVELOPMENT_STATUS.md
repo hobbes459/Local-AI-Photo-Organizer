@@ -220,3 +220,22 @@ Classification accuracy remains uncalibrated.
 
 Next development phase:
 Alpha v0.7 - Local facial detection and grouping.
+
+## Alpha v0.7 - Facial Analysis Validation
+
+- 105 automated regression tests passed in 7.089 seconds.
+- YuNet and SFace CPU inference operational.
+- Persistent facial features and suggested person groups.
+- Exact duplicate facial analysis reuse.
+- Owner-confirmed labels preserved across regrouping.
+- 40 real-world image candidates tested.
+- 39 analyzed; 1 held for sensitive-content review.
+- 14 faces detected across 7 photographs.
+- 14 singleton groups; no matching faces established.
+- Facial processing rate: 5.66 images/sec.
+- Integrated processing time: 16.905 seconds.
+
+Real-world detection is operational. Identity matching
+accuracy and grouping thresholds remain uncalibrated.
+
+Next phase: Alpha v0.8 natural-language image search.
