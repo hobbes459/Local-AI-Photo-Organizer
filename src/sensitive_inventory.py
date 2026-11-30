@@ -1,4 +1,4 @@
-﻿"""Persistent local sensitive-content analysis."""
+"""Persistent local sensitive-content analysis."""
 
 import argparse
 import json
@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from src.database import open_database
+from src.metadata import METADATA_VERSION
 
 from src.hash_inventory import (
     initialize_hash_storage,
@@ -112,10 +113,17 @@ def save_result(
     )
 
 
-def image_records(connection, scan_ids):
+def image_records(
+    connection, scan_ids, require_metadata=False
+):
     """Retrieve the newest image record for each source path."""
 
     placeholders = ",".join("?" for _ in scan_ids)
+
+    media_filter = (
+        "1 = 1" if require_metadata
+        else "media_type = 'image'"
+    )
 
     query = f"""
         WITH latest_records AS (
@@ -128,7 +136,7 @@ def image_records(connection, scan_ids):
         FROM media_files
         JOIN latest_records
             ON media_files.id = latest_records.id
-        WHERE media_type = 'image'
+        WHERE {media_filter}
         ORDER BY media_files.id
     """
 
@@ -144,6 +152,7 @@ def run_sensitive_analysis(
     limit=None,
     progress=None,
     classifier_factory=SensitiveContentClassifier,
+    require_metadata=False,
 ):
     """Classify images locally with persistent result reuse."""
 
@@ -193,7 +202,9 @@ def run_sensitive_analysis(
 
     try:
 
-        for record in image_records(connection, scan_ids):
+        for record in image_records(
+            connection, scan_ids, require_metadata
+        ):
 
             path = Path(record["path"])
 
@@ -202,6 +213,27 @@ def run_sensitive_analysis(
                 for folder in exclusions
             ):
                 continue
+
+            metadata_row = None
+
+            if require_metadata:
+
+                metadata_row = connection.execute(
+                    """
+                    SELECT detected_type, status,
+                           source_signature
+                    FROM media_metadata
+                    WHERE media_id = ? AND version = ?
+                    """,
+                    (record["id"], METADATA_VERSION),
+                ).fetchone()
+
+                if (
+                    metadata_row is None
+                    or metadata_row["status"] != "completed"
+                    or metadata_row["detected_type"] != "image"
+                ):
+                    continue
 
             if limit is not None and stats["processed"] >= limit:
                 break
@@ -213,6 +245,12 @@ def run_sensitive_analysis(
 
                 # Confirm the file still matches its inventory.
                 signature = inventory_signature(record)
+
+                if (
+                    require_metadata
+                    and metadata_row["source_signature"] != signature
+                ):
+                    raise OSError("Outdated metadata analysis")
 
                 if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
 

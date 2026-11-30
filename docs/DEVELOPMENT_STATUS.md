@@ -308,3 +308,27 @@ outside the revised project scope.
 
 Full pipeline integration, archive routing, capacity
 planning and migration validation remain outstanding.
+
+## Alpha v0.9 - Integrated Processing and Archive Planning
+
+143 automated regression tests passed in 16.431 seconds.
+
+Implemented and validated under controlled conditions:
+- Seven-stage integrated analysis pipeline.
+- Metadata-based media identification.
+- Deterministic archive directory routing.
+- Exact duplicate consolidation.
+- SQLite-to-archive planning.
+- Private JSON migration manifests.
+- Destination filesystem validation.
+- Storage capacity and allocation overhead calculations.
+- Windows path safety and collision protection.
+- Source and destination overlap protection.
+
+Actual Windows volume information retrieval verified.
+
+Next phase:
+Alpha v0.10 - Automated migration and recovery.
+
+Full-scale processing and physical archive migration
+remain to be validated.

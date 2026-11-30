@@ -1,4 +1,4 @@
-﻿"""Persistent visual fingerprints and similarity analysis."""
+"""Persistent visual fingerprints and similarity analysis."""
 
 import argparse
 import json
@@ -125,7 +125,10 @@ def candidate_records(connection, scan_ids, policy_key):
         LEFT JOIN sensitive_results AS s
             ON s.media_id = m.id
             AND s.policy_key = ?
-        WHERE m.media_type = 'image'
+        WHERE (
+            m.media_type = 'image'
+            OR md.detected_type = 'image'
+        )
         ORDER BY m.id
     """
 

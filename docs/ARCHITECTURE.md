@@ -180,3 +180,20 @@ src/quality_inventory.py
 Additional SQLite tables:
 - quality_measurements
 - quality_results
+
+## Integrated Processing and Archive Modules
+
+src/processing_pipeline.py
+    Coordinates existing analysis engines.
+
+src/archive_planner.py
+    Deterministic physical archive routing.
+    Exact duplicate consolidation and storage calculations.
+
+src/archive_inventory.py
+    Connects current SQLite results to archive planning.
+    Produces private migration manifests.
+
+src/destination_preflight.py
+    Read-only filesystem and capacity validation.
+    Destination path safety and collision checks.
