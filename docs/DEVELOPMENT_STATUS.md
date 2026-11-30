@@ -284,3 +284,27 @@ OpenCV and shared image decoding components.
 
 This owner decision supersedes previous roadmap
 and next-task instructions.
+
+## Alpha v0.8 - Image Quality Assessment
+
+113 automated regression tests passed in 6.618 seconds.
+
+Implemented persistent image quality assessment:
+- Resolution and decoded dimensions.
+- Laplacian-based sharpness.
+- Brightness and contrast.
+- Provisional quality flags.
+- Exact duplicate measurement reuse.
+- Source signature validation.
+
+Quality indicators are advisory and never authorize deletion.
+
+Next phase:
+Alpha v0.9 - Integrated processing and archive planning.
+
+All required standalone analysis engines are implemented.
+Natural-language search and caption generation remain
+outside the revised project scope.
+
+Full pipeline integration, archive routing, capacity
+planning and migration validation remain outstanding.

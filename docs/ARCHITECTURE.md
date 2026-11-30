@@ -168,3 +168,15 @@ Additional SQLite tables:
 - person_group_members
 - person_group_sources
 - person_labels
+
+## Image Quality Modules
+
+src/image_quality.py
+    OpenCV-based image quality measurements.
+
+src/quality_inventory.py
+    Persistent quality measurements and result reuse.
+
+Additional SQLite tables:
+- quality_measurements
+- quality_results
