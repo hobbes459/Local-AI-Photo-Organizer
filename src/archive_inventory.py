@@ -133,6 +133,7 @@ def inventory_records(connection, scan_ids, policy):
             md.status AS metadata_status,
             md.source_signature AS metadata_signature,
             md.capture_date,
+            md.date_source,
             md.date_confidence,
             s.category AS sensitive_category,
             s.source_signature AS sensitive_signature,
@@ -282,6 +283,7 @@ def current_visual_matches(
 def current_person_folders(
     connection, run_id, eligible,
     signatures, policy, analysis_key,
+    min_other_photos, person_numbers,
 ):
     """Suggest person directories using current grouping evidence."""
 
@@ -356,30 +358,24 @@ def current_person_folders(
             row["face_index"],
         ))
 
-    folders = {
-        digest: "Group Photos"
-        for digest, count in active.items()
-        if count > 1
-    }
+    folders = defaultdict(list)
+    for digest, count in active.items():
+        if count > 1:
+            folders[digest].append("Group Photos")
 
-    for anchor, members in groups.items():
-
-        # Do not use singleton or orphaned groups.
-        if anchor not in members:
+    next_number = max(person_numbers.values(), default=0) + 1
+    for anchor, members in sorted(groups.items()):
+        distinct_photos = {digest for digest, _ in members}
+        if anchor not in members or len(distinct_photos) <= min_other_photos:
             continue
 
-        if len({key[0] for key in members}) < 2:
-            continue
+        key = f"{anchor[0]}-{anchor[1]}"
+        if key not in person_numbers:
+            person_numbers[key] = next_number
+            next_number += 1
 
-        folder = (
-            f"Suggested Person {anchor[0][:16]}"
-            f"-{anchor[1]}"
-        )
-
-        for digest, face_index in members:
-
-            if active[digest] == 1:
-                folders[digest] = folder
+        for digest in distinct_photos:
+            folders[digest].append(f"Person {person_numbers[key]}")
 
     return folders
 
@@ -390,8 +386,14 @@ def plan_from_inventory(
     visual_run_id,
     person_run_id,
     excluded_directories=None,
+    min_other_photos=1,
+    person_numbers=None,
 ):
     """Build a copy-free manifest from current inventory results."""
+
+    if type(min_other_photos) is not int or not 1 <= min_other_photos <= 100:
+        raise ValueError("Minimum other photos must be a whole number from 1 to 100")
+    person_numbers = dict(person_numbers or {})
 
     scan_ids = tuple(dict.fromkeys(scan_ids))
 
@@ -485,6 +487,7 @@ def plan_from_inventory(
                 candidate,
                 metadata_type=media_type,
                 capture_date=record["capture_date"],
+                date_source=record["date_source"],
                 date_confidence=(
                     record["date_confidence"] or "none"
                 ),
@@ -577,6 +580,7 @@ def plan_from_inventory(
     person_folders = current_person_folders(
         connection, person_run_id, eligible,
         signatures, policy, analysis_key,
+        min_other_photos, person_numbers,
     )
 
     final_candidates = []
@@ -590,9 +594,7 @@ def plan_from_inventory(
                 visual_match=(
                     candidate.sha256 in visual_matches
                 ),
-                person_folder=person_folders.get(
-                    candidate.sha256
-                ),
+                person_folders=tuple(person_folders.get(candidate.sha256, ())),
             )
 
         final_candidates.append(candidate)
@@ -602,6 +604,7 @@ def plan_from_inventory(
     plan["scan_ids"] = list(scan_ids)
     plan["visual_run_id"] = visual_run_id
     plan["person_run_id"] = person_run_id
+    plan["person_numbers"] = person_numbers
     plan["policy_key"] = policy
     plan["analysis_key"] = analysis_key
     plan["category_key"] = category_key

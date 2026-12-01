@@ -1,4 +1,4 @@
-﻿"""Read-only destination validation before archive migration."""
+"""Read-only destination validation before archive migration."""
 
 import ctypes
 import os
@@ -227,6 +227,46 @@ def validate_destination(
             "Destination parent does not exist"
         )
 
+    incremental = plan.get("incremental")
+
+    baseline_files = {}
+    baseline_directories = set()
+
+    if incremental is not None:
+
+        from src.incremental_archive import (
+            inventory_existing_archive,
+            relative_key,
+            INCREMENTAL_VERSION,
+        )
+
+        if incremental["version"] != INCREMENTAL_VERSION:
+
+            raise PreflightError(
+                "Unsupported incremental plan version"
+            )
+
+        current = inventory_existing_archive(destination)
+
+        if current != incremental["baseline"]:
+
+            raise PreflightError(
+                "Existing archive changed after planning"
+            )
+
+        baseline_files = {
+            relative_key(item["destination"]): (
+                item["sha256"].lower(),
+                item["size_bytes"],
+            )
+            for item in current["files"]
+        }
+
+        baseline_directories = {
+            relative_key(value)
+            for value in current["directories"]
+        }
+
     if destination.exists():
 
         if not destination.is_dir():
@@ -234,7 +274,10 @@ def validate_destination(
                 "Destination is not a directory"
             )
 
-        if next(destination.iterdir(), None) is not None:
+        if (
+            incremental is None
+            and next(destination.iterdir(), None) is not None
+        ):
             raise PreflightError(
                 "Destination directory must be empty"
             )
@@ -252,10 +295,12 @@ def validate_destination(
     occupied = {}
     directories = set()
     duplicates = []
-    seen_ids = set()
+    primary_entries = {}
 
     required_bytes = 0
     allocated_bytes = 0
+    reused_files = 0
+    reused_bytes = 0
 
     counts = {
         "copy": 0,
@@ -272,12 +317,26 @@ def validate_destination(
         action = entry["action"]
         size = entry["size_bytes"]
 
-        if media_id in seen_ids:
-            raise PreflightError(
-                "Duplicate inventory record"
-            )
-
-        seen_ids.add(media_id)
+        if entry.get("additional_placement") is True:
+            primary = primary_entries.get(media_id)
+            if (
+                plan.get("planner_version") != "3"
+                or primary is None
+                or action != "copy"
+                or primary["action"] != "copy"
+                or any(entry.get(key) != primary.get(key) for key in (
+                    "source", "sha256", "size_bytes", "source_signature",
+                ))
+                or PureWindowsPath(primary["destination"]).parts[0]
+                    not in ("01 - Photographs", "06 - Potential Visual Duplicates")
+                or validate_relative_destination(entry["destination"]).parts[0]
+                    != "01 - Photographs"
+            ):
+                raise PreflightError("Invalid additional photo placement")
+        elif media_id in primary_entries:
+            raise PreflightError("Duplicate inventory record")
+        else:
+            primary_entries[media_id] = entry
 
         if action not in counts:
             raise PreflightError("Invalid plan action")
@@ -345,11 +404,46 @@ def validate_destination(
                 "Conflicting destination files"
             )
 
+        already_archived = (
+            entry.get("already_archived") is True
+        )
+
+        if already_archived:
+
+            if (
+                incremental is None
+                or baseline_files.get(key) != identity
+            ):
+
+                raise PreflightError(
+                    "Invalid existing archive reference"
+                )
+
+            reused_files += 1
+            reused_bytes += size
+
+        else:
+
+            if (
+                key in baseline_files
+                or key in baseline_directories
+            ):
+
+                raise PreflightError(
+                    "New copy conflicts with existing archive"
+                )
+
         occupied[key] = identity
 
         for parent in relative.parents:
 
             if str(parent) != ".":
+                if str(parent).casefold() in baseline_files:
+
+                    raise PreflightError(
+                        "Destination parent conflicts with file"
+                    )
+
                 directories.add(
                     str(parent).casefold()
                 )
@@ -363,10 +457,12 @@ def validate_destination(
             )
 
         # Include filesystem allocation overhead.
-        allocated_bytes += (
-            (size + allocation_unit - 1)
-            // allocation_unit
-        ) * allocation_unit
+        if not already_archived:
+
+            allocated_bytes += (
+                (size + allocation_unit - 1)
+                // allocation_unit
+            ) * allocation_unit
 
         required_bytes += size
 
@@ -383,7 +479,7 @@ def validate_destination(
             )
 
     calculated_summary = {
-        "total_candidates": len(seen_ids),
+        "total_candidates": len(primary_entries),
         **counts,
         "required_bytes": required_bytes,
         "duplicate_bytes_avoided": duplicate_bytes,
@@ -395,6 +491,26 @@ def validate_destination(
             raise PreflightError(
                 f"Manifest summary mismatch: {key}"
             )
+
+    if incremental is not None:
+
+        incremental_summary = {
+            "already_archived": reused_files,
+            "already_archived_bytes": reused_bytes,
+            "new_copies": counts["copy"] - reused_files,
+            "additional_bytes": required_bytes - reused_bytes,
+            "privacy_conflicts": len(
+                incremental["privacy_conflicts"]
+            ),
+        }
+
+        for key, value in incremental_summary.items():
+
+            if plan["summary"].get(key) != value:
+
+                raise PreflightError(
+                    f"Incremental summary mismatch: {key}"
+                )
 
     reserve = max(
         MINIMUM_FREE_RESERVE,
@@ -420,7 +536,9 @@ def validate_destination(
         "destination": str(destination),
         "filesystem": filesystem,
         "allocation_unit": allocation_unit,
-        "files_to_copy": counts["copy"],
+        "files_to_copy": counts["copy"] - reused_files,
+        "already_archived": reused_files,
+        "additional_bytes": required_bytes - reused_bytes,
         "pending_files": counts["pending"],
         "required_bytes": required_bytes,
         "allocated_bytes": allocated_bytes,

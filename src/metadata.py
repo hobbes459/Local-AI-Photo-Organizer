@@ -99,6 +99,8 @@ def extract_metadata_batch(paths, executable=None):
         ],
         input=("\n".join(arguments) + "\n").encode("utf-8"),
         capture_output=True,
+        # Keep console helpers invisible when launched from the desktop GUI.
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
         timeout=120,
     )
 

@@ -1,7 +1,37 @@
-﻿# Local AI Photo Organizer
+﻿# Local Photo Organizer
 
-Version: Alpha v0.1
-Created: November 30, 2026
+Windows desktop beta v1.0
+
+Created by Russell Carter
+
+## Archive layout
+
+Open a category such as `01 - Photographs/Animals and Pets` to view its
+files together. `Photo Dates.csv` at the archive root records capture dates,
+where they came from, and their confidence. Dates may be blank when unknown.
+
+Exact source duplicates are filtered before organizing. A unique photograph
+can receive independent copies in several folders when the person matches and
+category evidence support each placement. For example, one photograph can
+appear in Animals and Pets, People and Family, and multiple numbered person
+folders. Videos and private-review media receive a single destination. The
+estimated space includes all copies.
+
+Set **Minimum Facial Matches To Be Considered For Separation** on the main
+screen to a whole number from 1 to 100. A setting of 10 requires 10 other
+distinct photographs. Qualifying suggestions use folders such as
+`Person 1` and `Person 2`.
+
+Choose **Exclude Directories** to add a folder to the visible exclusions list.
+Repeat to add more folders or select entries and choose **Remove Exclusion**.
+
+To preview the conversion of a verified first-pass archive made with the old
+date folders, run `python -m src.archive_relayout "D:\Photo Archive"` from the
+project with its Python environment. Add `--apply` to relocate the archived
+files and write the date index without scanning the original sources. The
+script saves a rollback journal beside the inventory. Use `--rollback`
+before starting another archive job for that destination to restore the old
+layout.
 
 ## Purpose
 
@@ -29,23 +59,23 @@ personal photograph collections using local AI.
 - docs: Technical documentation
 - environment: Isolated Python environment
 
-## Current Development Phase
+## Run from source on Windows
 
-Alpha v0.1 - Image discovery and inventory.
+From the project root in PowerShell, with the Python environment, local model
+files, and ExifTool installed in the locations listed in the
+[architecture guide](docs/ARCHITECTURE.md), run:
 
-## Planned Features
+```powershell
+.\environment\Scripts\pythonw.exe -m src.archive_gui
+```
 
-- Recursive drive scanning
-- Verified file copying
-- Exact duplicate detection
-- Metadata extraction
-- Chronological organization
-- Visual similarity detection
-- AI image classification
-- Facial recognition and clustering
-- Natural-language image search
-- Image quality assessment
-- Graphical user interface
+Select one or more source folders and an archive destination. A new archive
+starts in an empty folder. **Start / Resume** runs discovery, analysis, copying,
+and verification. To continue an interrupted run, use the same selections
+and settings. **Stop Safely** saves progress for the next run.
+
+See [Development Status](docs/DEVELOPMENT_STATUS.md) for the beta change
+history and verification results.
 
 ## Image Discovery Requirements
 

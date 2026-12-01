@@ -1,5 +1,7 @@
 ﻿"""Tests for media metadata extraction and organization."""
 
+import os
+import subprocess
 import tempfile
 import unittest
 
@@ -126,9 +128,13 @@ class MetadataTests(unittest.TestCase):
 
             original = first.read_bytes()
 
-            results = extract_metadata_batch(
-                [first, second]
-            )
+            with patch("src.metadata.subprocess.run", wraps=subprocess.run) as launch:
+                results = extract_metadata_batch([first, second])
+            if os.name == "nt":
+                self.assertTrue(
+                    launch.call_args.kwargs.get("creationflags", 0)
+                    & subprocess.CREATE_NO_WINDOW
+                )
 
             self.assertEqual(len(results), 2)
 

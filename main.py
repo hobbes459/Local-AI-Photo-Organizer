@@ -1,4 +1,4 @@
-﻿"""Local AI Photo Organizer - Alpha v0.1."""
+"""Local Photo Organizer - Alpha v0.1."""
 
 import argparse
 import json
@@ -81,6 +81,7 @@ def run_scan(
     root,
     max_video_bytes,
     exclusions,
+    progress=None,
 ):
     """Coordinate discovery and persistent recordkeeping."""
 
@@ -124,6 +125,15 @@ def run_scan(
                 connection.commit()
                 pending_records = 0
                 last_checkpoint = now
+
+                if progress is not None:
+
+                    progress({
+                        "directories": directory_count,
+                        "media": media_count,
+                        "skipped": skipped_count,
+                        "errors": error_count,
+                    })
 
                 print(
                     f"Directories: {directory_count:,} | "
@@ -205,7 +215,7 @@ def main():
     """Provide the command-line interface."""
 
     parser = argparse.ArgumentParser(
-        description=f"Local AI Photo Organizer - {VERSION}"
+        description=f"Local Photo Organizer - {VERSION}"
     )
 
     commands = parser.add_subparsers(

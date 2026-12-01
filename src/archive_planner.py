@@ -5,16 +5,18 @@ import re
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from datetime import date
 from pathlib import PureWindowsPath
 from typing import Optional
 
 
-PLANNER_VERSION = "1"
+PLANNER_VERSION = "3"
 
 # Provisional semantic classification settings.
 MINIMUM_CATEGORY_SCORE = 0.20
 MINIMUM_CATEGORY_MARGIN = 0.01
+MINIMUM_ADDITIONAL_CATEGORY_SCORE = 0.26
+MAXIMUM_ADDITIONAL_CATEGORY_GAP = 0.05
+PHOTO_DIRECTORY = "01 - Photographs"
 
 
 PHOTO_CATEGORIES = {
@@ -25,8 +27,7 @@ PHOTO_CATEGORIES = {
     "Travel and Vacation": "Travel and Vacation",
     "Home and Property": "Home and Property",
     "Vehicles": "Vehicles",
-    "Music and Instruments": "Music and Instruments",
-    "Studio and Equipment": "Studio and Equipment",
+    "Hobbies and Activities": "Hobbies and Activities",
     "Food and Drink": "Food and Drink",
     "Other": "Other Photographs",
 }
@@ -63,6 +64,7 @@ class ArchiveCandidate:
 
     capture_date: Optional[str] = None
     date_confidence: str = "none"
+    date_source: Optional[str] = None
 
     rankings: tuple = field(default_factory=tuple)
     quality_flags: tuple = field(default_factory=tuple)
@@ -70,7 +72,7 @@ class ArchiveCandidate:
     visual_match: bool = False
 
     # Supplied only by a validated person grouping run.
-    person_folder: Optional[str] = None
+    person_folders: tuple = field(default_factory=tuple)
 
 
 def safe_component(value, maximum_length=96):
@@ -115,32 +117,6 @@ def safe_filename(path):
     return stem + extension
 
 
-def date_directories(candidate):
-    """Create chronological directories with date provenance."""
-
-    if not candidate.capture_date:
-        return ("Unknown Date",)
-
-    try:
-        captured = date.fromisoformat(
-            candidate.capture_date
-        )
-
-    except ValueError:
-        return ("Unknown Date",)
-
-    year = f"{captured.year:04d}"
-    month = f"{captured.month:02d}"
-
-    if candidate.date_confidence == "low":
-        return ("Estimated Date", year, month)
-
-    if candidate.date_confidence not in ("high", "medium"):
-        return ("Unknown Date",)
-
-    return (year, month)
-
-
 def choose_semantic_category(rankings):
     """Select a provisional category or request review."""
 
@@ -177,14 +153,11 @@ def route_candidate(candidate):
     Lower priority numbers represent more restrictive routes.
     """
 
-    chronological = date_directories(candidate)
-
     if candidate.sensitive_category == "sensitive":
 
         return 0, (
             "05 - Sensitive Content",
             "Flagged Images",
-            *chronological,
         )
 
     if candidate.sensitive_category == "review":
@@ -192,14 +165,12 @@ def route_candidate(candidate):
         return 1, (
             "05 - Sensitive Content",
             "Private Review",
-            *chronological,
         )
 
     if candidate.metadata_type == "video":
 
         return 3, (
             "02 - Videos",
-            *chronological,
         )
 
     # Missing, failed or uncertain image screening
@@ -212,42 +183,38 @@ def route_candidate(candidate):
         return 2, (
             "05 - Sensitive Content",
             "Unprocessed Media",
-            *chronological,
         )
 
     if candidate.visual_match:
 
         return 4, (
             "06 - Potential Visual Duplicates",
-            *chronological,
         )
 
-    if candidate.person_folder:
+    category = choose_semantic_category(candidate.rankings)
+
+    if category == "Animals and Pets":
+        return 6, ("01 - Photographs", "Animals and Pets")
+
+    if candidate.person_folders:
 
         return 5, (
             "01 - Photographs",
             "People and Family",
-            safe_component(candidate.person_folder),
-            *chronological,
+            safe_component(candidate.person_folders[0]),
         )
-
-    category = choose_semantic_category(
-        candidate.rankings
-    )
 
     if category in PHOTO_CATEGORIES:
 
         return 6, (
             "01 - Photographs",
             PHOTO_CATEGORIES[category],
-            *chronological,
         )
 
     if category == "Documents and Scans":
 
         return 6, (
             "03 - Documents and Scans",
-            *chronological,
         )
 
     if category in GRAPHIC_CATEGORIES:
@@ -255,14 +222,53 @@ def route_candidate(candidate):
         return 6, (
             "04 - Graphics and Screenshots",
             category,
-            *chronological,
         )
 
     return 5, (
         "07 - Requires Review",
         "Uncertain Category",
-        *chronological,
     )
+
+
+def photo_placements(candidate, primary):
+    """Return the preferred route and any independently supported photo routes."""
+    if primary[0] not in (PHOTO_DIRECTORY, "06 - Potential Visual Duplicates", "07 - Requires Review"):
+        return (primary,)
+
+    groups = [
+        (PHOTO_DIRECTORY, "People and Family", safe_component(folder))
+        for folder in candidate.person_folders
+    ]
+    if "Group Photos" in candidate.person_folders:
+        groups.append((PHOTO_DIRECTORY, "People and Family"))
+
+    # Cosine similarity is not a probability. Require stronger evidence for
+    # additional labels and disregard labels well behind the leading score.
+    top_score = max((rank["similarity"] for rank in candidate.rankings), default=0)
+    selected = choose_semantic_category(candidate.rankings)
+    other_score = next(
+        (rank["similarity"] for rank in candidate.rankings if rank["category"] == "Other"),
+        -1,
+    )
+    categories = []
+    for rank in sorted(candidate.rankings, key=lambda item: -item["similarity"]):
+        category = rank["category"]
+        if category not in PHOTO_CATEGORIES or category == "Other":
+            continue
+        score = rank["similarity"]
+        if category == selected or (
+            score >= MINIMUM_ADDITIONAL_CATEGORY_SCORE
+            and score >= top_score - MAXIMUM_ADDITIONAL_CATEGORY_GAP
+            and score >= other_score + MINIMUM_CATEGORY_MARGIN
+        ):
+            categories.append((PHOTO_DIRECTORY, PHOTO_CATEGORIES[category]))
+
+    routes = [primary, *groups, *categories]
+    if (groups or categories) and (
+        primary[0] == "07 - Requires Review" or primary == (PHOTO_DIRECTORY, "Other Photographs")
+    ):
+        routes = groups + categories
+    return tuple(dict.fromkeys(routes))
 
 
 def reserve_destination(
@@ -336,6 +342,8 @@ def build_archive_plan(candidates):
             "destination": destination,
             "reason": reason,
             "quality_flags": list(candidate.quality_flags),
+            "capture_date": candidate.capture_date,
+            "date_source": candidate.date_source,
             "date_confidence": candidate.date_confidence,
             "video_content_unreviewed": (
                 candidate.metadata_type == "video"
@@ -428,12 +436,9 @@ def build_archive_plan(candidates):
 
         _, directories = route_candidate(representative)
 
-        destination = reserve_destination(
-            directories,
-            safe_filename(representative.path),
-            digest,
-            occupied,
-        )
+        routes = photo_placements(representative, directories)
+        filename = safe_filename(representative.path)
+        destination = reserve_destination(routes[0], filename, digest, occupied)
 
         for member in members:
 
@@ -458,6 +463,14 @@ def build_archive_plan(candidates):
                     )
                 )
 
+        for route in routes[1:]:
+            extra = entry(
+                representative, "copy",
+                destination=reserve_destination(route, filename, digest, occupied),
+            )
+            extra["additional_placement"] = True
+            entries.append(extra)
+
     entries.sort(
         key=lambda item: item["media_id"]
     )
@@ -472,6 +485,9 @@ def build_archive_plan(candidates):
         "summary": {
             "total_candidates": len(candidates),
             "copy": counts["copy"],
+            "additional_photo_placements": sum(
+                item.get("additional_placement", False) for item in entries
+            ),
             "exact_duplicate": counts["exact_duplicate"],
             "excluded": counts["excluded"],
             "pending": counts["pending"],

@@ -62,6 +62,7 @@ src/metadata.py
 
 src/metadata_inventory.py
     Persistent metadata extraction and reuse.
+    ExifTool batches run without a console window on Windows.
 
 src/visual_duplicates.py
     Perceptual hashing and indexed similarity search.
@@ -87,23 +88,18 @@ visual_matches
 
 Additional module-specific tables are initialized as needed.
 
-## Intended Production Pipeline
+## Desktop Archive Workflow
 
-1. Discover media candidates.
-2. Validate actual media formats and extract metadata.
-3. Apply configured exclusions.
-4. Identify exact duplicates.
-5. Perform sensitive-content screening.
-6. Perform general visual duplicate analysis.
-7. Perform semantic AI classification.
-8. Perform facial analysis on eligible photographs.
-9. Generate searchable information and quality indicators.
-10. Build a dry-run migration plan.
-11. Verify destination capacity.
-12. Execute verified file transfers.
-13. Produce final inventory and transfer reports.
+1. Discover media candidates from the selected sources, applying the directory exclusions and video size limit.
+2. Validate media formats and extract dates and other metadata.
+3. Run local sensitive-content screening, visual duplicate detection, semantic categorization, face detection, quality assessment, and face grouping.
+4. Consolidate exact source duplicates, then plan folder placements for each unique file.
+5. Validate destination paths, volume identity, and space for each physical copy.
+6. Copy and verify the files, then audit the archive and publish the date index.
 
-The complete production pipeline has not yet been implemented.
+The workflow checkpoints discovery, analysis, and copying in SQLite. A later
+pass inventories the existing archive and reuses files that already satisfy
+a placement.
 
 ## Data and Dependency Locations
 
@@ -187,8 +183,10 @@ src/processing_pipeline.py
     Coordinates existing analysis engines.
 
 src/archive_planner.py
-    Deterministic physical archive routing.
-    Exact duplicate consolidation and storage calculations.
+    Deterministic flat archive routing and exact source duplicate consolidation.
+    One image can have several independently verified physical placements.
+    Confident face matches and semantic subjects contribute placements separately.
+    Private media and videos are routed to a single destination.
 
 src/archive_inventory.py
     Connects current SQLite results to archive planning.
@@ -212,3 +210,41 @@ src/archive_audit.py
 
 Additional SQLite table:
 - migration_sessions
+
+## Automatic Workflow and Incremental Archive Modules
+
+src/archive_workflow.py
+    Automated discovery-to-audit orchestration.
+    Persistent workflow checkpoints and successive passes.
+
+src/archive_gui.py
+    Minimal Tkinter interface.
+    Background processing and cooperative cancellation.
+
+src/incremental_archive.py
+    Existing archive inventory and content-based reuse.
+    Safe incremental destination allocation.
+
+src/database_upgrade.py
+    Transactional upgrades of legacy destination constraints.
+
+Additional SQLite table:
+- archive_workflow_jobs
+
+Migration sessions and workflow jobs retain historical
+records across successive operations.
+
+src/archive_dates.py
+    Publishes a root-level Photo Dates.csv after a successful integrity audit.
+    Records each archived path, capture date, date source, and confidence.
+
+src/archive_relayout.py
+    Previews or flattens an audited first-pass archive made with date folders.
+    Uses the existing manifest and a rollback journal to relocate files and
+    update migration records without rescanning the source.
+
+Planner version 3 tracks intentional extra photo placements while retaining
+one source record per candidate for exact duplicate accounting. Incremental
+planning can reuse a copy already in its intended folder and still create a
+missing placement in a different folder. An existing private copy suppresses
+automatic public placements for the same content.

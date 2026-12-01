@@ -1,10 +1,9 @@
 ﻿# Development Status
 
-Last updated: November 30, 2026
+Last updated: December 1, 2026
 
-Current development phase: Alpha v0.6 preparation
-Latest validated regression suite: 68 tests passed
-Previous release phase: Alpha v0.5
+Current development phase: Windows desktop beta v1.0
+Latest validated regression suite: 192 tests passed
 
 ## Development Principles
 
@@ -363,3 +362,108 @@ Remaining work:
 - Production pilot and full-scale migration.
 
 No production migration has been performed.
+
+## Owner Decision - Minimal Unattended Archival Utility
+
+The application shall prioritize minimal user interaction
+and automated media organization.
+
+Required graphical controls:
+- Source drive or folder selection.
+- Destination drive or folder selection.
+- Start / Resume.
+- Stop Safely.
+- Progress and operation status.
+- Video size, facial-match minimum, and directory exclusions on the main screen.
+
+Pressing Start authorizes automatic execution of:
+1. Recursive media discovery, including hidden files.
+2. Metadata extraction and filtering.
+3. Exact duplicate detection.
+4. Sensitive-content screening.
+5. Visual duplicate detection.
+6. Semantic categorization.
+7. Facial analysis and grouping.
+8. Image quality assessment.
+9. Internal archive planning.
+10. Destination safety and capacity verification.
+11. Verified file copying.
+12. Final archive integrity audit.
+
+No mandatory migration preview.
+No manual approval between processing stages.
+No mandatory classification review before copying.
+
+The application should request intervention only when
+a significant problem prevents safe continuation.
+
+Preserve all original source files.
+Never overwrite unrelated destination files.
+Retain uncertain classifications for later owner review.
+
+Internal manifests and verification reports remain necessary
+for reliability, accountability and interruption recovery.
+
+The owner will manually reorganize archived files afterward
+if desired.
+
+This decision supersedes previous GUI and manual
+preview requirements.
+
+## Beta v1.0 Successive Archive Passes
+
+185 automated regression tests passed.
+
+Implemented:
+- Minimal Tkinter interface and background workflow.
+- Cooperative cancellation.
+- Multiple source directories.
+- Configurable maximum video file size.
+- Existing archive content verification.
+- Incremental migration planning and execution.
+- Recognition of manually reorganized files.
+- Multiple workflow jobs per archive destination.
+- Multiple migration sessions per destination.
+- Backward-compatible SQLite schema upgrades.
+- Historical destination reservation.
+- Discovery-only job supersession.
+- Failed audit retry.
+
+The graphical Start / Resume button coordinates
+the complete workflow without mandatory previews
+or intermediate manual approvals.
+
+No additional models or dependencies required.
+
+Remaining work:
+- Production database backup before schema upgrade.
+- Default source exclusion policy.
+- Representative real-world pilot.
+- Production-scale migration validation.
+
+## Beta v1.0 Archive Browsing and Windows Fixes
+
+- Renamed the app to Local Photo Organizer and added the creator byline.
+- Removed year and month subfolders. Photo Dates.csv records the capture date,
+  provenance, and confidence for each archived path.
+- Added a previewable conversion for older audited first-pass archives, with
+  an in-place migration journal and rollback command.
+- Numbered person folders and added a configurable minimum of 1–100 other
+  distinct photo matches. Qualifying people can appear in their numbered
+  folders even when other faces are present in the image.
+- Moved settings to the main window. The folder-only exclusion picker updates
+  a visible, editable selection list.
+- Added independent copies for confident subject and person matches after
+  exact source deduplication. The completion summary reports these additional
+  placements separately from skipped duplicates.
+- Consolidated the studio and music categories into Hobbies and Activities.
+- Suppressed ExifTool console windows during Windows metadata extraction.
+
+Verification covered 192 automated tests, including independent placement
+editing and incremental reuse. A completed 9,817-file pilot archive was
+flattened and checked against its saved manifest. A separate sample verified
+rollback. A Windows desktop-process check completed eight metadata batches
+without a visible ExifTool console.
+
+The next pilot will evaluate classification and face-match quality against
+known photos. Windows installer packaging remains a separate step.

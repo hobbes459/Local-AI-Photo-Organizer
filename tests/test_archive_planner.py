@@ -25,7 +25,7 @@ def candidate(media_id=1, **changes):
         date_confidence="high",
         rankings=(
             {
-                "category": "Music and Instruments",
+                "category": "Hobbies and Activities",
                 "similarity": 0.30,
             },
             {
@@ -50,7 +50,7 @@ class ArchivePlannerTests(unittest.TestCase):
 
         self.assertEqual(
             item["destination"],
-            r"01 - Photographs\Music and Instruments\2008\07\Photo1.jpg",
+            r"01 - Photographs\Hobbies and Activities\Photo1.jpg",
         )
 
     def test_sensitive_content_precedence(self):
@@ -58,7 +58,7 @@ class ArchivePlannerTests(unittest.TestCase):
         image = candidate(
             sensitive_category="sensitive",
             visual_match=True,
-            person_folder="Example Person",
+            person_folders=("Person 1",),
         )
 
         _, directories = route_candidate(image)
@@ -227,12 +227,57 @@ class ArchivePlannerTests(unittest.TestCase):
 
         image = candidate(date_confidence="low")
 
-        _, directories = route_candidate(image)
+        item = build_archive_plan([image])["entries"][0]
+        self.assertEqual(item["capture_date"], "2008-07-15")
+        self.assertEqual(item["date_confidence"], "low")
+        self.assertNotIn("Estimated Date", item["destination"])
 
-        self.assertEqual(
-            directories[-3:],
-            ("Estimated Date", "2008", "07"),
+    def test_animals_remain_in_category_when_people_are_present(self):
+        image = candidate(
+            person_folders=("Person 1",),
+            rankings=({"category": "Animals and Pets", "similarity": 0.40},),
         )
+        self.assertEqual(
+            route_candidate(image)[1],
+            ("01 - Photographs", "Animals and Pets"),
+        )
+
+    def test_photo_has_separate_pet_family_and_person_placements(self):
+        photo = candidate(
+            person_folders=("Group Photos", "Person 1", "Person 2"),
+            rankings=(
+                {"category": "Family and Social Events", "similarity": 0.31},
+                {"category": "Animals and Pets", "similarity": 0.29},
+                {"category": "Travel and Vacation", "similarity": 0.20},
+            ),
+        )
+        duplicate = replace(photo, media_id=2, path="D:/Backup/Copy.jpg")
+        plan = build_archive_plan([photo, duplicate])
+        parents = {
+            entry["destination"].rsplit(chr(92), 1)[0]
+            for entry in plan["entries"] if entry["action"] == "copy"
+        }
+        base = "01 - Photographs"
+        expected = (
+            ("Animals and Pets",), ("People and Family",),
+            ("People and Family", "Group Photos"),
+            ("People and Family", "Person 1"), ("People and Family", "Person 2")
+        )
+        self.assertEqual(parents, {chr(92).join((base, *route)) for route in expected})
+        self.assertEqual(plan["summary"]["total_candidates"], 2)
+        self.assertEqual(plan["summary"]["copy"], 5)
+        self.assertEqual(plan["summary"]["exact_duplicate"], 1)
+        self.assertEqual(plan["summary"]["required_bytes"], 5000)
+
+    def test_sensitive_duplicate_prevents_all_public_placements(self):
+        photo = candidate(person_folders=("Person 1", "Person 2"))
+        sensitive = replace(photo, media_id=2, sensitive_category="sensitive")
+        plan = build_archive_plan([photo, sensitive])
+        self.assertEqual(plan["summary"]["copy"], 1)
+        self.assertTrue(all(
+            entry["destination"].startswith("05 - Sensitive Content")
+            for entry in plan["entries"]
+        ))
 
     def test_safe_windows_filename(self):
 

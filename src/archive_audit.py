@@ -1,4 +1,4 @@
-﻿"""Independent read-only verification of a migrated archive."""
+"""Independent read-only verification of a migrated archive."""
 
 import os
 import time
@@ -6,6 +6,7 @@ import time
 from pathlib import PureWindowsPath
 
 from src.duplicates import hash_file
+from src.archive_dates import is_archive_dates
 
 from src.destination_preflight import (
     absolute_path,
@@ -72,6 +73,10 @@ def audit_archive(
         "excluded": 0,
         "pending": 0,
         "verified_bytes": 0,
+        "baseline_files": 0,
+        "verified_baseline_files": 0,
+        "baseline_failures": 0,
+        "privacy_conflicts": 0,
     }
 
     issues = []
@@ -88,6 +93,28 @@ def audit_archive(
             "path": str(path),
             "reason": reason,
         })
+
+    incremental = plan.get("incremental")
+
+    baseline = {}
+
+    if incremental is not None:
+
+        stats["privacy_conflicts"] = len(
+            incremental["privacy_conflicts"]
+        )
+
+        for item in incremental["baseline"]["files"]:
+
+            relative = validate_relative_destination(
+                item["destination"]
+            )
+
+            key = str(relative).casefold()
+
+            baseline[key] = (relative, item)
+
+        stats["baseline_files"] = len(baseline)
 
     # Establish the complete expected archive inventory.
     for entry in plan["entries"]:
@@ -222,6 +249,66 @@ def audit_archive(
                     dict(stats),
                 )
 
+    # Verify pre-existing archive contents.
+    for key, (relative, item) in baseline.items():
+
+        verify_destination_volume(
+            destination, binding
+        )
+
+        target = destination.joinpath(*relative.parts)
+
+        identity = (
+            item["sha256"].lower(),
+            item["size_bytes"],
+        )
+
+        try:
+
+            reject_reparse_points(target)
+
+            # Reuse hashes calculated during this audit.
+            if key in verified:
+
+                if verified[key] != identity:
+
+                    raise OSError(
+                        "Existing archive identity mismatch"
+                    )
+
+            else:
+
+                digest = hash_file(
+                    target,
+                    expected_size=item["size_bytes"],
+                )
+
+                if digest.lower() != identity[0]:
+
+                    raise OSError(
+                        "Existing archive content changed"
+                    )
+
+            stats["verified_baseline_files"] += 1
+
+        except (OSError, ValueError) as error:
+
+            stats["baseline_failures"] += 1
+
+            issue(
+                "baseline_failure",
+                target,
+                str(error),
+            )
+
+        if progress is not None:
+
+            progress(
+                len(expected),
+                len(expected),
+                dict(stats),
+            )
+
     # Exact duplicates must reference an independently
     # verified physical archive file.
     for key, entry in duplicate_entries:
@@ -336,7 +423,13 @@ def audit_archive(
                     *path.relative_to(destination).parts
                 )
 
-                if str(relative).casefold() not in expected:
+                if len(relative.parts) == 1 and is_archive_dates(path):
+                    continue
+
+                if (
+                    str(relative).casefold() not in expected
+                    and str(relative).casefold() not in baseline
+                ):
 
                     stats["unexpected_files"] += 1
 
@@ -360,6 +453,7 @@ def audit_archive(
             "unverified_duplicate_references",
             "unexpected_files",
             "unsafe_paths",
+            "baseline_failures",
         )
     )
 
@@ -369,6 +463,7 @@ def audit_archive(
 
     elif (
         stats["pending"]
+        or stats["privacy_conflicts"]
         or stats["changed_or_unavailable_sources"]
         or session["status"] != "transferred"
     ):

@@ -1,10 +1,12 @@
-﻿"""Persistent execution of approved archive migration manifests."""
+"""Persistent execution of approved archive migration manifests."""
 
 import json
 
 from pathlib import Path
 
+from src.database_upgrade import allow_multiple_destinations
 from src.hash_inventory import inventory_signature
+from src.duplicates import hash_file
 
 from src.destination_preflight import (
     absolute_path,
@@ -34,7 +36,7 @@ MIGRATION_SCHEMA = """
 CREATE TABLE IF NOT EXISTS migration_sessions (
     id INTEGER PRIMARY KEY,
     execution_version TEXT NOT NULL,
-    destination TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    destination TEXT NOT NULL COLLATE NOCASE,
     plan_json TEXT NOT NULL,
     binding_json TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'prepared',
@@ -51,6 +53,10 @@ def initialize_migration_storage(connection):
     initialize_transfer_storage(connection)
 
     connection.executescript(MIGRATION_SCHEMA)
+
+    allow_multiple_destinations(
+        connection, "migration_sessions"
+    )
 
 
 def prepare_migration(
@@ -327,12 +333,59 @@ def execute_migration(
                 binding,
             )
 
-            result = transfer_media(
-                connection,
-                record,
-                target,
-                expected_sha256=entry["sha256"],
-            )
+            if entry.get("already_archived") is True:
+
+                if "incremental" not in plan:
+
+                    raise MigrationSessionError(
+                        "Unexpected existing archive reference"
+                    )
+
+                if not target.is_file():
+
+                    raise MigrationSessionError(
+                        "Previously archived file is missing"
+                    )
+
+                source_digest = hash_file(
+                    record["path"],
+                    expected_size=entry["size_bytes"],
+                    expected_modified_timestamp=record[
+                        "modified_timestamp"
+                    ],
+                )
+
+                target_digest = hash_file(
+                    target,
+                    expected_size=entry["size_bytes"],
+                )
+
+                if (
+                    source_digest.lower()
+                        != entry["sha256"].lower()
+                    or target_digest.lower()
+                        != entry["sha256"].lower()
+                ):
+
+                    raise MigrationSessionError(
+                        "Previously archived content changed"
+                    )
+
+                result = {
+                    "verified": True,
+                    "sha256": entry["sha256"],
+                    "destination_path": str(target),
+                    "reused": True,
+                }
+
+            else:
+
+                result = transfer_media(
+                    connection,
+                    record,
+                    target,
+                    expected_sha256=entry["sha256"],
+                )
 
             if (
                 not result.get("verified")
